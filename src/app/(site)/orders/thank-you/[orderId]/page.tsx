@@ -138,7 +138,7 @@ export default async function OrderThankYouPage({ params, searchParams }: Props)
               You do not have access to this order. Please sign in with the account that placed it.
             </p>
             <Link
-              href={`/login?next=${encodeURIComponent(`/orders/${order.id}/thank-you${tokenQuery}`)}`}
+              href={`/login?next=${encodeURIComponent(`/orders/thank-you/${order.id}${tokenQuery}`)}`}
               className="mt-4 inline-flex rounded-lg bg-blue px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-dark"
             >
               Sign in

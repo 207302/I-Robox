@@ -30,7 +30,7 @@ const Breadcrumb = ({
   if (
     pathname.startsWith("/brand/") ||
     pathname.startsWith("/category/") ||
-    pathname.endsWith("/thank-you")
+    pathname.includes("/thank-you")
   )
     return null;
 

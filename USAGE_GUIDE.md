@@ -390,7 +390,7 @@ There is no “edit password/role” screen after create — remove and recreate
 ### List products
 
 - Search the catalog.
-- Select up to 50 products for bulk **inactive** or **delete** (delete is blocked if the product has orders or reviews).
+- Select up to 50 products for bulk **Set inactive** or **Delete** (see [Mark a product inactive or delete it](#mark-a-product-inactive-or-delete-it)).
 - Open a product to edit, or choose **New**.
 
 [SCREENSHOT: admin products table]
@@ -419,6 +419,60 @@ There is no “edit password/role” screen after create — remove and recreate
 **Tip:** Brands, categories, sub categories, collections, and diecast scales are created/renamed/deleted **from the product form dropdowns** (there are no separate “Brands” or “Categories” menu pages).
 
 **Weight for shipping:** product weight for courier push is managed via **CSV Upload**, not on the product form screen.
+
+### Mark a product inactive or delete it
+
+Use **inactive** when the product should leave the shop but stay on file. Use **delete** only when the product should be removed permanently and it is not sitting on an open or delivered order.
+
+**Mark inactive (hide from the shop, keep the record)**
+
+Do this when a product is discontinued, out for the season, or you do not want new orders, but customers or staff may still need the old orders.
+
+1. Open **Products** and open the product.
+2. Uncheck **Active (visible in store)**.
+3. **Save**.
+
+Or, for several products at once:
+
+1. On **Products** or **Inventory**, tick the rows (up to 50 at a time).
+2. Choose **Set inactive**.
+3. Confirm. The prompt states they will be hidden from the shop but kept in admin and order history.
+
+An inactive product:
+
+- Disappears from the shop, search, and new checkouts.
+- Stays in the admin product list (the **Active** column shows it is off).
+- Stays on any order that already included it. The order keeps the name, price, and quantity that were saved at checkout. Invoices and tracking are unchanged.
+- Can be turned back on later by checking **Active** and saving.
+
+**Delete (permanent)**
+
+1. Open the product and choose **Delete**, or tick up to 50 products and choose **Delete selected**.
+2. Confirm.
+
+Delete is allowed only when the product is **not** on an order that is still Pending, Confirmed, Shipped, Delivered, Return requested, Return approved, Return rejected, or Partially refunded.
+
+Orders that are already **Cancelled**, **Refunded**, or **Payment failed** do not block delete. If you delete the product anyway, that product’s lines are removed from those closed orders. If an order then has no items left, the whole order is removed. Reviews on the product are removed with it.
+
+If delete is refused, the message names how many active order items still reference the product and tells you to mark those orders refunded or set the product inactive instead.
+
+### A product is already on an order and staff want to remove it
+
+**Set the product inactive.** That is the correct handling whenever the product has been ordered and you still need those orders.
+
+1. Open the product (or select it on the products list).
+2. Turn **Active** off and save, or use **Set inactive**.
+3. Leave the orders as they are. Pack, ship, and support them normally. The line item stays on the order even though shoppers can no longer buy the product.
+
+Do not delete it while those orders are open or delivered. The site will block the delete.
+
+Delete only if you have already closed every order that contains the product:
+
+1. Open each related order.
+2. Set the status to **Refunded** or **Cancelled** when that is the real outcome. **Refunded** and **Partial refund** email the customer — confirm before you save.
+3. Return to the product and delete it.
+
+After that delete, the product line disappears from those closed orders. An order that contained only that product is deleted entirely, so the customer will no longer see it in order history. Prefer inactive whenever anyone might still look up the order.
 
 ### Inventory screen
 
@@ -510,7 +564,7 @@ If no banner is set, the storefront shows a default gradient.
 
 Choosing **Refunded** or **Partial Refund** updates payment status and emails the customer — confirm carefully; it cannot be undone from that prompt.
 
-1. If the order is **Delivered**, you can **Send review request email** immediately.
+1. If the order is **Delivered**, you can **Send review request email** immediately. See [When the review email goes to the customer](#when-the-review-email-goes-to-the-customer).
 2. **ShipMozo**
   - **Push to ShipMozo** to create/book the shipment.
   - **Refresh from ShipMozo** to pull the latest tracking (also refreshes when you open the page / periodically).
@@ -520,6 +574,41 @@ Choosing **Refunded** or **Partial Refund** updates payment status and emails th
 [SCREENSHOT: admin order detail with ShipMozo buttons]
 
 **COD tip:** Confirm COD orders promptly so packing and courier push can begin.
+
+### When the review email goes to the customer
+
+The review email is separate from the normal order-update email. It asks the customer to rate the products on that order. It is sent **after the order is delivered**, not when the order is placed or shipped.
+
+**When it sends on its own**
+
+1. The order becomes **Delivered**. That happens when staff set the order status to Delivered, or when ShipMozo tracking reaches Delivered.
+2. **Marketing → Settings** must have **Send review request emails after delivery** turned on, and the settings saved.
+3. The store waits the number of hours in **Hours after delivery before email**. The default is **24 hours**. Set this to **0** if the email should go out as soon as the order is marked delivered. The maximum is 720 hours (30 days).
+4. A background job checks about every 30 minutes while the site is live, and sends emails that are due.
+
+The email goes to the email address on the order. It lists only the items the customer has **not** already reviewed, with links to those product pages. The customer still has to sign in and submit the review; staff still approve it under **Reviews** before it appears on the site.
+
+It is sent **once automatically** per order. It is skipped when:
+
+- Review emails are turned off in Marketing → Settings
+- The wait time has not passed yet
+- A review email was already sent for that order
+- The customer has no real email (mobile-only account)
+- They have already reviewed every item on the order
+
+**If it did not go out, send it yourself**
+
+1. Open the order and confirm the status is **Delivered**. Shipped is not enough.
+2. Open **Marketing → Settings** and confirm **Send review request emails after delivery** is checked. Set the hours, then click **Save review request settings**.
+3. For this one customer, stay on the delivered order and click **Send review request email**. The button is shown only when the order is Delivered. It sends immediately, even if an earlier review email was already sent, as long as at least one item still has no review. A success message shows the address it was sent to.
+4. To catch up many delivered orders at once, use **Send review requests now** on the same settings card. That ignores the waiting hours and emails delivered orders that have not had a review email yet and still have unreviewed items. The toast reports how many were scanned and sent. Customers who already reviewed everything are skipped. It sends up to about 80 in one run — click it again if more are still waiting.
+5. If the message says the customer already reviewed all items, there is nothing left to email.
+6. If it says the customer has no email, the account cannot receive this mail. Contact them another way (WhatsApp).
+7. If it says mail is not configured, or nothing arrives after a successful send, ask the technical team to check email delivery on the server. Also ask the customer to check spam.
+
+[SCREENSHOT: order detail — Send review request email button]
+
+[SCREENSHOT: marketing settings — review request emails]
 
 ---
 
@@ -577,14 +666,46 @@ You cannot edit the customer’s wording — only approve, reject, or delete.
 
 **Menu:** Marketing — use the tabs across the top.
 
-### Hero
+### Hero (homepage banners)
+
+**Menu:** Marketing → **Hero**
 
 - Set carousel timing (seconds between slides).
-- Edit overlay text: eyebrow, heading, subheading, CTA label & link, plus colours.
-- Add slides with desktop image (optional separate mobile image), title, link, sort order, active flag.
-- Edit, delete, or bulk-delete slides.
+- Edit overlay text: eyebrow, heading, subheading, CTA label & link, plus colours. This overlay is **one shared block** for the whole carousel. The CTA is a button on top of the banners. It is not the same as making each banner image clickable.
+- Add, edit, delete, or bulk-delete slides.
 
-[SCREENSHOT: marketing hero tab]
+#### Add a homepage banner and make the image itself a link
+
+1. Open **Marketing → Hero**.
+2. In the add-slide form at the bottom of the Hero tab:
+   - **Desktop image** — upload a file (about 1440×580) or paste an image URL / pick one from the media library (Hero folder).
+   - **Mobile image** (optional, about 390×360). If you leave this empty, phones use the desktop image.
+   - **Title** — required. This is the name you see in the admin list (for example “Die-Cast Toys”). It is also the image description for accessibility.
+   - **Link URL** — this is what makes a click on the banner go somewhere. Examples:
+     - `/shop` for the shop
+     - `/shop/your-product-slug` for one product
+     - a brand or category path already used on the site
+     - a full address starting with `https://` for an outside page
+   - **Sort** — lower numbers appear earlier. The form suggests the next number; change it only if you need a specific order.
+   - Leave **Active** checked.
+3. Click **Add slide**.
+
+On the homepage, clicking the **banner picture** opens that Link URL. Leave **Link URL** empty if that slide should not be clickable.
+
+The overlay **CTA label** and **CTA link** (saved with the overlay text above the slides) are a separate button. Fill those only if you also want a text button. A banner can have a Link URL, a CTA button, both, or neither.
+
+**Change the link later**
+
+1. Find the slide in the list and click **Edit**.
+2. Update **Link URL**.
+3. Click **Save changes**.
+4. Open the homepage and click the banner image to confirm it lands on the right page.
+
+Uncheck **Active** to hide a slide without deleting it. **Delete** removes that slide only.
+
+Brand and category page banners are a different screen: **Pages**, not Hero. Those landing banners are not the homepage carousel.
+
+[SCREENSHOT: marketing hero tab — slide form with Link URL]
 
 ### Highlights
 
@@ -638,7 +759,7 @@ Configure:
 | Free shipping threshold     | Cart total (₹) for free shipping; `0` turns free shipping off                                                                                                            |
 | Free shipping exclusions    | Brands that never get free shipping even when the cart qualifies                                                                                                         |
 | Abandoned cart reminders    | On/off, idle hours, and **Run reminders now**                                                                                                                            |
-| Review request emails       | On/off, delay hours after delivery, and **Send now**                                                                                                                     |
+| Review request emails       | On/off, hours to wait after delivery (0 = immediate, default 24), and **Send review requests now**. See [When the review email goes to the customer](#when-the-review-email-goes-to-the-customer). |
 | Cash on Delivery allow list | Brands and categories allowed for COD. **Leave both empty to turn COD off entirely.** COD only works when every cart item matches at least one allowed brand or category |
 | First-visit coupon          | Which active coupon to suggest to first-time visitors                                                                                                                    |
 | Quick Links content         | About, Privacy, Terms, Returns, FAQ, Contact page title/subtitle/HTML                                                                                                    |
@@ -649,18 +770,57 @@ Configure:
 
 ---
 
-## Managing notify / drop-alert subscribers
+## Managing notify / drop-alert subscribers (fresh drops email)
 
 **Menu:** Marketing → **Latest drop signups**
 
-These are people who signed up from the shop launch popup or homepage newsletter.
+These are people who signed up from the shop “notify me” popup or the homepage newsletter. The same email updates the name and mobile if they sign up again. Nothing here sends by itself when you add a product — a staff member has to send the mail.
 
-1. **Refresh** the list (name, phone, email).
-2. **Download Excel** to export.
-3. **Send bulk email** to broadcast about newest products.
-4. **Delete** individual signups when needed.
+1. **Refresh** the list (name, phone, email, signup time).
+2. **Download Excel** if you want a copy of who is on the list.
+3. **Send bulk email** when you want to announce fresh drops (details below).
+4. **Delete** a signup when that person should not be emailed again.
 
 [SCREENSHOT: latest drop signups panel]
+
+### What the fresh-drops bulk email does
+
+**Send bulk email** writes to everyone currently on this list. It does not pick a subset.
+
+Before it sends, a confirmation shows:
+
+- How many signups will be emailed
+- The products that will be featured
+
+The email subject is **Fresh drops at i-Robox — see what's new**. Each person gets:
+
+- A short greeting with their name
+- Up to **5 active products** — the ones most recently saved or updated (name, photo, price, and a link to that product)
+- A **Shop new arrivals** button that opens the shop page
+
+Only **active** products are included. Inactive products are left out. If there are no active products, the send stops and tells you to add products first.
+
+Because the five products are “most recently updated,” saving or editing an older product can push it into this email. Before you send:
+
+1. Create or update the products you want to announce.
+2. Leave them **Active** and save.
+3. Send the bulk email before you edit other products, so those five slots stay the drops you intend.
+
+### How to make sure every signup is emailed
+
+The site does not keep a “this person already got the fresh-drops mail” history. The only confirmation is what you see on this screen while the send runs. Stay on the page until it finishes.
+
+1. Click **Refresh** and note the signup count (for example “128 signups”).
+2. Click **Send bulk email**.
+3. Read the product list in the confirmation. Cancel if the wrong products are listed, fix the products, and start again.
+4. Confirm. The button changes to a progress line such as **Sent 40 of 128…**. Mail goes out in batches of about 40. Do not close or refresh the tab while it says **Sending**.
+5. When it finishes, a success message says **Sent to 128 of 128** (your numbers). That means every address on the list was accepted by the mail server.
+6. If a red **Bulk email failures** box appears, those rows did **not** get the email. It shows the name, email, and error, and may also list people **not attempted** because sending stopped early (often the email host blocked outbound mail). Use **Copy emails** to keep that list.
+7. There is no “resend only the failures” button. Clicking **Send bulk email** again emails the **entire list** again, including people who already received it. Use a full resend when the first run stopped part-way or the host blocked it. Expect a second copy for anyone who already got the first one.
+8. If the toast says it stopped early or the send stalled, refresh the list to confirm the signup count, then send again and wait for **Sent to N of N** with no red failure box.
+9. **Download Excel** is a list of signups, not a delivery report. Match the success toast to the signup count on the page: the two numbers should be the same, and the failure box should be absent.
+
+If the first attempt says SMTP is not configured or the host blocked the mail, no one (or almost no one) was emailed. Ask the technical team to fix outbound email, then send once and wait for a clean **Sent to N of N**.
 
 ---
 
@@ -777,9 +937,9 @@ Tracking timeline stays on **Order Placed** until staff push to ShipMozo (or ent
 
 Direct them to Contact / WhatsApp with topic **Return & refund**, and point them to the returns policy page. Staff then update the order’s return/refund status. Customers can later see listed returns under **Returns**.
 
-### “I didn’t get launch emails”
+### “I didn’t get launch / fresh-drops emails”
 
-Confirm they completed the shop notify popup or homepage newsletter. Staff can verify under Marketing → **Latest drop signups** and resend a bulk email if appropriate.
+Confirm they completed the shop notify popup or homepage newsletter. Staff can verify the address under Marketing → **Latest drop signups**. Fresh-drops mail is sent only when staff click **Send bulk email** — adding a product does not email the list. If their address is on the list, send again and wait until the toast says every signup was sent, with no red failure list. A second send goes to the whole list, so people who already received it will get another copy.
 
 ### “Wishlist is empty on my phone”
 
@@ -812,9 +972,15 @@ Deleting an order (Super Admin) restores stock. Cancelling without delete may ne
 
 Reviews stay hidden until approved under **Reviews**. Check Rejected/Deleted history with the customer’s product and timing.
 
+The review **email** is not the review itself. It only goes out after delivery (see [When the review email goes to the customer](#when-the-review-email-goes-to-the-customer)). If the customer says they never got that email, open the delivered order and click **Send review request email**.
+
 ### “Abandoned cart / review emails not sending”
 
-Marketing → Settings: confirm the feature is **enabled**, idle/delay hours are sensible, then use **Run reminders now** / **Send now** to test. If nothing happens, contact the technical team to verify email delivery is configured on the server.
+Marketing → Settings: confirm the feature is **enabled**, idle/delay hours are sensible, then use **Run reminders now** or **Send review requests now**. For one delivered order, use **Send review request email** on the order itself — that does not wait for the delay. If the toast reports a send but the customer still has nothing, ask them to check spam, then contact the technical team to verify email delivery is configured on the server.
+
+### “Delete product is blocked”
+
+The product is still on an order that is not Cancelled, Refunded, or Payment failed. Set it **inactive** so it leaves the shop and the orders stay intact. Delete only after those orders are closed, and only if you accept that the product lines (and any order that then has no items) will be removed.
 
 ### “Can’t see Media upload”
 

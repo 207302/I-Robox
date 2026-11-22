@@ -28,7 +28,7 @@ export default function PaymentPage() {
       const token = searchParams.get("access");
       const tokenQuery = token ? `?access=${encodeURIComponent(token)}` : "";
       router.push(
-        confirmed ? `/orders/${orderId}/thank-you${tokenQuery}` : `/orders/${orderId}${tokenQuery}`
+        confirmed ? `/orders/thank-you/${orderId}${tokenQuery}` : `/orders/${orderId}${tokenQuery}`
       );
       router.refresh();
     } catch (e: any) {

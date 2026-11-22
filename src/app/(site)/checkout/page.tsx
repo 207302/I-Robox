@@ -435,7 +435,7 @@ export default function CheckoutPage() {
               typeof verifyData?.accessToken === "string" && verifyData.accessToken
                 ? `?access=${encodeURIComponent(verifyData.accessToken)}`
                 : "";
-            router.replace(`/orders/${verifyData.orderId}/thank-you${tokenQuery}`);
+            router.replace(`/orders/thank-you/${verifyData.orderId}${tokenQuery}`);
           } catch (err: any) {
             toast.error(
               err?.message ||

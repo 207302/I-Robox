@@ -154,6 +154,11 @@ const nextConfig = {
 
     return [
       {
+        source: "/orders/:orderId/thank-you",
+        destination: "/orders/thank-you/:orderId",
+        permanent: true,
+      },
+      {
         source: "/about",
         destination: "/about-us",
         permanent: true,

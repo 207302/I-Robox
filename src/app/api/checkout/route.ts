@@ -35,7 +35,7 @@ import {
 } from "@/lib/coupons/cartCoupon";
 import { SITE_MARKETING_SETTINGS_ID } from "@/lib/marketing/siteSettingsId";
 import { syncLowStockAlertsByProductIds } from "@/lib/inventory/lowStockAlerts";
-import { orderShippingInrFromLines } from "@/lib/checkout/orderShipping";
+import { orderShippingInrFromLines, PRODUCT_SHIPPING_SELECT, resolveProductShipping } from "@/lib/checkout/orderShipping";
 import {
   getFreeShippingExcludedBrandIds,
   getFreeShippingExcludedCategoryIds,
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
         sku: true,
         base_price: true,
         discounted_price: true,
-        shipping_per_unit: true,
+        ...PRODUCT_SHIPPING_SELECT,
         max_order_quantity: true,
         category_id: true,
         brand_id: true,
@@ -308,7 +308,7 @@ export async function POST(req: NextRequest) {
         unitPrice: unit,
         quantity: i.quantity,
         subtotal: unit * i.quantity,
-        shippingPerUnit: Math.max(0, Number(p.shipping_per_unit ?? 0)),
+        ...resolveProductShipping(p),
         brandId: p.brand_id,
         categoryId: p.category_id,
       };
@@ -373,6 +373,7 @@ export async function POST(req: NextRequest) {
       lines: lineItems.map((li) => ({
         quantity: li.quantity,
         shippingPerUnit: li.shippingPerUnit,
+        freeShipping: li.freeShipping,
         lineSubtotal: li.subtotal,
         brandId: li.brandId,
         categoryId: li.categoryId,

@@ -58,14 +58,14 @@ export const getCachedGlobalDiscountBuckets = unstable_cache(
           SELECT
             CASE
               WHEN base_price > 0
-              THEN ((base_price - eff_price) / base_price) * 100.0
+              THEN ROUND(((base_price - eff_price) / base_price) * 100.0) -- rounded like the card/PDP badge
               ELSE 0
             END AS pct
           FROM priced
         )
         SELECT
-          COUNT(*) FILTER (WHERE pct > 0.1)::bigint AS on_sale,
-          COUNT(*) FILTER (WHERE pct > 0.1 AND pct <= 10.0001)::bigint AS b10,
+          COUNT(*) FILTER (WHERE pct >= 1)::bigint AS on_sale,
+          COUNT(*) FILTER (WHERE pct >= 1 AND pct <= 10.0001)::bigint AS b10,
           COUNT(*) FILTER (WHERE pct > 10.0001 AND pct <= 25.0001)::bigint AS b25,
           COUNT(*) FILTER (WHERE pct > 25.0001 AND pct <= 50.0001)::bigint AS b50,
           COUNT(*) FILTER (WHERE pct > 50.0001)::bigint AS b100
@@ -110,14 +110,14 @@ export async function computeDiscountBucketsForProductIds(
         SELECT
           CASE
             WHEN base_price > 0
-            THEN ((base_price - eff_price) / base_price) * 100.0
+            THEN ROUND(((base_price - eff_price) / base_price) * 100.0) -- rounded like the card/PDP badge
             ELSE 0
           END AS pct
         FROM priced
       )
       SELECT
-        COUNT(*) FILTER (WHERE pct > 0.1)::bigint AS on_sale,
-        COUNT(*) FILTER (WHERE pct > 0.1 AND pct <= 10.0001)::bigint AS b10,
+        COUNT(*) FILTER (WHERE pct >= 1)::bigint AS on_sale,
+        COUNT(*) FILTER (WHERE pct >= 1 AND pct <= 10.0001)::bigint AS b10,
         COUNT(*) FILTER (WHERE pct > 10.0001 AND pct <= 25.0001)::bigint AS b25,
         COUNT(*) FILTER (WHERE pct > 25.0001 AND pct <= 50.0001)::bigint AS b50,
         COUNT(*) FILTER (WHERE pct > 50.0001)::bigint AS b100
@@ -151,8 +151,8 @@ export function discountBucketsFromCounts(bucket: DiscountBucketCounts) {
 function discountPctSqlPredicate(keys: string[]): Prisma.Sql {
   const parts: Prisma.Sql[] = [];
   for (const key of keys) {
-    if (key === "on_sale") parts.push(Prisma.sql`pct > 0.1`);
-    else if (key === "b10") parts.push(Prisma.sql`(pct > 0.1 AND pct <= 10.0001)`);
+    if (key === "on_sale") parts.push(Prisma.sql`pct >= 1`);
+    else if (key === "b10") parts.push(Prisma.sql`(pct >= 1 AND pct <= 10.0001)`);
     else if (key === "b25") parts.push(Prisma.sql`(pct > 10.0001 AND pct <= 25.0001)`);
     else if (key === "b50") parts.push(Prisma.sql`(pct > 25.0001 AND pct <= 50.0001)`);
     else if (key === "b100") parts.push(Prisma.sql`pct > 50.0001`);
@@ -202,7 +202,7 @@ export async function paginateDiscountFilteredProductIds(input: {
           eff_price,
           CASE
             WHEN base_price > 0
-            THEN ((base_price - eff_price) / base_price) * 100.0
+            THEN ROUND(((base_price - eff_price) / base_price) * 100.0) -- rounded like the card/PDP badge
             ELSE 0
           END AS pct
         FROM priced
@@ -232,7 +232,7 @@ export async function paginateDiscountFilteredProductIds(input: {
           eff_price,
           CASE
             WHEN base_price > 0
-            THEN ((base_price - eff_price) / base_price) * 100.0
+            THEN ROUND(((base_price - eff_price) / base_price) * 100.0) -- rounded like the card/PDP badge
             ELSE 0
           END AS pct
         FROM priced

@@ -147,10 +147,15 @@ export default async function HomePage() {
       return {
         id: h.id,
         href,
-        image: image.startsWith("http") ? cloudinaryCardUrl(image, 384) : image,
-        label: h.title,
-        alt: h.title,
-        subtitle: h.subtitle,
+        image: image.startsWith("http") ? cloudinaryCardUrl(image, 768) : image,
+        label: h.title?.trim() ?? "",
+        alt:
+          h.title?.trim() ||
+          product?.name ||
+          (brand as { name?: string } | undefined)?.name ||
+          (category as { name?: string } | undefined)?.name ||
+          "i-Robox highlight",
+        subtitle: h.subtitle?.trim() || null,
       };
     });
 

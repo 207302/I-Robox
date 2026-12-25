@@ -18,6 +18,7 @@ type CatalogProduct = {
   sku: string | null;
   catalogUnit: number;
   shippingPerUnit: number;
+  freeShipping?: boolean;
   brandId: string | null;
   categoryId: string | null;
   available: number;
@@ -113,6 +114,7 @@ export function AdminCreateOrderClient() {
         lines: lines.map((l) => ({
           quantity: l.quantity,
           shippingPerUnit: l.product.shippingPerUnit,
+          freeShipping: l.product.freeShipping,
           lineSubtotal: l.unitPrice * l.quantity,
           brandId: l.product.brandId,
           categoryId: l.product.categoryId,

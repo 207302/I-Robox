@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
+import { resolveProductShipping } from "@/lib/checkout/orderShipping";
 import { flashSaleUnitPriceAndTagForProduct } from "@/lib/pricing/flashSale";
 import { Prisma } from "@prisma/client";
 import { PRODUCT_PAGE_REVALIDATE_SECONDS } from "@/lib/cache/constants";
@@ -259,14 +260,19 @@ async function loadProductBySlug(slug: string) {
           id: true,
           slug: true,
           name: true,
+          shipping_per_unit: true,
+          free_shipping: true,
         },
       },
       brands: {
         select: {
           slug: true,
           name: true,
+          shipping_per_unit: true,
+          free_shipping: true,
         },
       },
+      free_shipping: true,
       product_subtypes: {
         select: {
           slug: true,
@@ -302,6 +308,7 @@ async function loadProductBySlug(slug: string) {
   });
   if (!product || !product.is_active) return null;
   const flashInfo = await flashSaleUnitPriceAndTagForProduct(product);
+  const resolvedShipping = resolveProductShipping(product);
   return {
     id: product.id,
     title: product.name,
@@ -323,7 +330,8 @@ async function loadProductBySlug(slug: string) {
     brandId: product.brand_id ?? null,
     categoryId: product.categories?.id ?? null,
     sku: product.sku ?? "",
-    shippingPerUnit: Number(product.shipping_per_unit ?? 0),
+    shippingPerUnit: resolvedShipping.shippingPerUnit,
+    freeShipping: resolvedShipping.freeShipping,
     tags: [],
     offers: "",
     updatedAt: product.updated_at,

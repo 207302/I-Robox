@@ -23,7 +23,9 @@ import {
   MIN_REVIEW_REQUEST_DELAY_HOURS,
 } from "@/lib/marketing/reviewRequestSettings";
 import { heroCarouselIntervalSecondsFromMs } from "@/lib/marketing/heroCarousel";
+import { isRichTextEmpty } from "@/lib/marketing/richTextEmpty";
 import ShopPopupSignupsPanel from "@/components/admin/ShopPopupSignupsPanel";
+import ShippingRatesPanel from "@/components/admin/ShippingRatesPanel";
 import AdminImageUrlField from "@/components/admin/AdminImageUrlField";
 import PickFromCloudinaryButton from "@/components/admin/PickFromCloudinaryButton";
 import type { MarketingTab } from "@/lib/admin/marketingTab";
@@ -551,6 +553,16 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
       )),
     [prods]
   );
+  const [highlightProductQuery, setHighlightProductQuery] = useState("");
+  const highlightProductOptions = useMemo(() => {
+    const q = highlightProductQuery.trim().toLowerCase();
+    const list = q ? prods.filter((p) => p.name.toLowerCase().includes(q)) : prods;
+    return list.map((p) => (
+      <option key={p.id} value={p.id}>
+        {p.name} (listed: ₹{Number(p.discounted_price ?? p.base_price)})
+      </option>
+    ));
+  }, [prods, highlightProductQuery]);
   const categoryOptions = useMemo(
     () =>
       cats.map((c) => (
@@ -1608,7 +1620,7 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
                 <span className="flex items-center gap-2 min-w-0">
                   {marketingRowCheckbox(row.id, row.title ?? row.kind)}
                   <span className="truncate">
-                    {row.kind} — {row.title}
+                    {row.kind} — {row.title || row.products?.name || row.brands?.name || row.categories?.name || "Image only"}
                   </span>
                 </span>
                 <button
@@ -1698,10 +1710,23 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
               </select>
             </label>
             <label>
-              <span className="text-sm font-medium">Product (link target)</span>
+              <span className="text-sm font-medium">
+                Product (link target) · {prods.length} products
+              </span>
+              <input
+                type="search"
+                value={highlightProductQuery}
+                onChange={(e) => setHighlightProductQuery(e.target.value)}
+                placeholder="Search products by name…"
+                className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm"
+              />
               <select name="product_id" className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm">
-                <option value="">—</option>
-                {productOptions}
+                <option value="">
+                  {highlightProductQuery.trim()
+                    ? `— ${highlightProductOptions.length} match${highlightProductOptions.length === 1 ? "" : "es"} —`
+                    : "—"}
+                </option>
+                {highlightProductOptions}
               </select>
             </label>
             <label>
@@ -1715,11 +1740,14 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
               Pick one link target. Priority: Link override → Product → Brand → Category. Falls back to /shop if none set.
             </p>
             <label className="sm:col-span-2">
-              <span className="text-sm font-medium">Title</span>
-              <input name="title" required className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm" />
+              <span className="text-sm font-medium">Title (optional)</span>
+              <input name="title" className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm" />
+              <span className="mt-1 block text-xs text-meta-3">
+                Leave title and subtitle empty to show the image alone (no text or dark shading on it).
+              </span>
             </label>
             <label className="sm:col-span-2">
-              <span className="text-sm font-medium">Subtitle</span>
+              <span className="text-sm font-medium">Subtitle (optional)</span>
               <input name="subtitle" className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm" />
             </label>
             <AdminImageUrlField
@@ -2284,10 +2312,6 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
                       const fd = new FormData(formEl);
                       try {
                         setPopupEditSaving(true);
-                        if (!popupEditBody.trim()) {
-                          toast.error("Body is required");
-                          return;
-                        }
                         let imageUrl = String(fd.get("image_url") ?? popupEditImageUrl).trim();
                         const popupFile = fd.get("image_file");
                         if (popupFile instanceof File && popupFile.size > 0) {
@@ -2301,6 +2325,10 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
                             })
                           );
                           imageUrl = uploadRes.url;
+                        }
+                        if (!imageUrl && !popupEditTitle.trim() && isRichTextEmpty(popupEditBody)) {
+                          toast.error("Add an image, a title or body text");
+                          return;
                         }
                         await j(
                           await fetch(`/api/admin/marketing/popups/${row.id}`, {
@@ -2335,17 +2363,19 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
                   >
                     <p className="sm:col-span-2 text-sm font-medium text-dark">Editing popup</p>
                     <label className="sm:col-span-2">
-                      <span className="text-sm font-medium">Title</span>
+                      <span className="text-sm font-medium">Title (optional)</span>
                       <input
                         name="title"
-                        required
                         value={popupEditTitle}
                         onChange={(e) => setPopupEditTitle(e.target.value)}
                         className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm"
                       />
                     </label>
                     <div className="sm:col-span-2">
-                      <span className="text-sm font-medium">Body</span>
+                      <span className="text-sm font-medium">Body (optional)</span>
+                      <p className="text-xs text-meta-3">
+                        Leave title and body empty to show the image alone as the whole popup.
+                      </p>
                       <QuickLinkHtmlEditor
                         editorKey={`popup-edit-${row.id}`}
                         height={220}
@@ -2495,9 +2525,9 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2">
-                      {marketingRowCheckbox(row.id, row.title)}
+                      {marketingRowCheckbox(row.id, row.title || "Image-only popup")}
                       <span className="truncate">
-                        {row.title}
+                        {row.title || <em className="text-meta-3">Image-only popup</em>}
                         <span className="ml-2 text-xs text-meta-3">
                           {Number(row.auto_close_ms ?? 0) > 0
                             ? `auto-close ${(Number(row.auto_close_ms) / 1000).toFixed(1)}s`
@@ -2542,10 +2572,6 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
               const formEl = e.currentTarget;
               const fd = new FormData(formEl);
               try {
-                if (!popupCreateBody.trim()) {
-                  toast.error("Body is required");
-                  return;
-                }
                 let imageUrl = String(fd.get("image_url") ?? "").trim();
                 const popupFile = fd.get("image_file");
                 if (popupFile instanceof File && popupFile.size > 0) {
@@ -2559,6 +2585,10 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
                     })
                   );
                   imageUrl = uploadRes.url;
+                }
+                if (!imageUrl && !String(fd.get("title") ?? "").trim() && isRichTextEmpty(popupCreateBody)) {
+                  toast.error("Add an image, a title or body text");
+                  return;
                 }
                 await j(
                   await fetch("/api/admin/marketing/popups", {
@@ -2592,11 +2622,15 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
             }}
           >
             <label className="sm:col-span-2">
-              <span className="text-sm font-medium">Title</span>
-              <input name="title" required className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm" />
+              <span className="text-sm font-medium">Title (optional)</span>
+              <input name="title" className="mt-1 w-full rounded-lg border border-gray-3 px-3 py-2 text-sm" />
             </label>
             <div className="sm:col-span-2">
-              <span className="text-sm font-medium">Body</span>
+              <span className="text-sm font-medium">Body (optional)</span>
+              <p className="text-xs text-meta-3">
+                Leave title and body empty to show the image alone as the whole popup. The CTA URL
+                (if set) makes the image clickable.
+              </p>
               <QuickLinkHtmlEditor
                 editorKey="popup-create"
                 height={220}
@@ -3154,6 +3188,8 @@ export default function MarketingAdminClient({ initial }: { initial: Initial }) 
               {freeShippingExclusionsSaving ? "Saving…" : "Save exclusions"}
             </button>
           </section>
+
+          <ShippingRatesPanel />
 
           <section className="rounded-2xl border border-gray-3 bg-white p-6 space-y-4 max-w-3xl">
             <h2 className="text-lg font-semibold">Cash on Delivery allow list</h2>

@@ -629,9 +629,24 @@ export default function EditProductPage() {
             className="w-full rounded-lg border border-gray-3 bg-white px-3 py-2 text-sm outline-none focus:border-blue"
           />
           <span className="mt-1 block text-xs text-meta-4">
-            Order shipping is quantity × this amount. Use 0 for the default ₹99 below the free-shipping threshold.
-            Above the threshold this rate is waived unless the product’s brand or category is excluded from free
-            shipping.
+            Order shipping is quantity × this amount. Use 0 to use the brand’s rate, then the category’s rate
+            (Marketing → Settings), then the default ₹99. Above the free-shipping threshold this rate is waived
+            unless the product’s brand or category is excluded from free shipping.
+          </span>
+        </label>
+        <label className="flex max-w-md items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={Boolean(form.free_shipping)}
+            onChange={(e) => setForm((f: any) => ({ ...f, free_shipping: e.target.checked }))}
+          />
+          <span>
+            <span className="block font-medium text-dark">Always free shipping</span>
+            <span className="block text-xs text-meta-4">
+              This product never pays shipping, at any order value. Brands and categories can also be set
+              to free under Marketing → Settings → Shipping by brand / category.
+            </span>
           </span>
         </label>
         <label className="block max-w-md">

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { runApiRoute } from "@/lib/api/runApiRoute";
-import { orderShippingBreakdownFromLines } from "@/lib/checkout/orderShipping";
+import { orderShippingBreakdownFromLines, PRODUCT_SHIPPING_SELECT, resolveProductShipping } from "@/lib/checkout/orderShipping";
 import {
   getFreeShippingExcludedBrandIds,
   getFreeShippingExcludedCategoryIds,
@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
         id: true,
         base_price: true,
         discounted_price: true,
-        shipping_per_unit: true,
+        ...PRODUCT_SHIPPING_SELECT,
         brand_id: true,
         category_id: true,
       },
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
       return {
         productId: item.productId,
         quantity: item.quantity,
-        shippingPerUnit: Math.max(0, Number(p?.shipping_per_unit ?? 0)),
+        ...resolveProductShipping(p),
         lineSubtotal: unitPrice * item.quantity,
         brandId: p?.brand_id ?? null,
         categoryId: p?.category_id ?? null,
@@ -142,10 +142,11 @@ export async function POST(req: NextRequest) {
       freeShippingExcludedCategoryIds,
       codAvailable: cod.available,
       codReason: cod.reason,
-      lines: lines.map(({ productId, brandId, shippingPerUnit }) => ({
+      lines: lines.map(({ productId, brandId, shippingPerUnit, freeShipping }) => ({
         productId,
         brandId,
         shippingPerUnit,
+        freeShipping,
       })),
     });
   });

@@ -30,13 +30,20 @@ export default function HighlightCard({ item }: { item: HighlightCardItem }) {
           loading="lazy"
           unoptimized={isCloudinaryDeliveryUrl(item.image)}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-          <p className="text-base font-bold leading-snug sm:text-lg">{item.label}</p>
-          {item.subtitle ? (
-            <p className="mt-1 line-clamp-2 text-xs text-white/85 sm:text-sm">{item.subtitle}</p>
-          ) : null}
-        </div>
+        {item.label || item.subtitle ? (
+          <>
+            {/* Shade only the bottom strip behind the text so the image stays visible. */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-dark/80 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-4 text-white">
+              {item.label ? (
+                <p className="line-clamp-2 text-base font-bold leading-snug sm:text-lg">{item.label}</p>
+              ) : null}
+              {item.subtitle ? (
+                <p className="mt-1 line-clamp-2 text-xs text-white/85 sm:text-sm">{item.subtitle}</p>
+              ) : null}
+            </div>
+          </>
+        ) : null}
       </div>
     </Link>
   );

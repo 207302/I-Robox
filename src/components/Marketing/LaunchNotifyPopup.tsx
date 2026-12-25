@@ -20,9 +20,9 @@ function shouldHideOnPath(pathname: string) {
   return HIDE_PATH_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
-/** Shop listing only (`/shop`) — not homepage or product detail pages. */
+/** Homepage and shop listing — not product detail pages. */
 function isEligiblePath(pathname: string) {
-  if (pathname !== "/shop") return false;
+  if (pathname !== "/" && pathname !== "/shop") return false;
   return !shouldHideOnPath(pathname);
 }
 
@@ -156,7 +156,7 @@ export default function LaunchNotifyPopup() {
       <button
         type="button"
         onClick={() => setPhase("open")}
-        className={`fixed bottom-24 right-4 z-[61] inline-flex items-center gap-2 rounded-full border border-blue/20 bg-white px-4 py-2.5 text-sm font-semibold text-blue shadow-lg transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue/5 sm:right-6 ${
+        className={`fixed bottom-24 right-20 z-[61] inline-flex items-center gap-2 rounded-full border border-blue/20 bg-white px-4 py-2.5 text-sm font-semibold text-blue shadow-lg transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-blue/5 ${
           entered ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
         }`}
         aria-label="Open launch notifications signup"
@@ -169,7 +169,7 @@ export default function LaunchNotifyPopup() {
 
   return (
     <div
-      className={`fixed bottom-24 right-4 z-[61] w-[min(100vw-2rem,340px)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:right-6 ${
+      className={`fixed bottom-24 right-4 z-[71] w-[min(100vw-2rem,340px)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:right-6 ${
         entered ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
       }`}
       role="dialog"

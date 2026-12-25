@@ -10,6 +10,8 @@ import { displayEmailForCustomer } from "@/lib/auth/phoneAccount";
 import { formatOrderReference } from "@/utils/orderNumber";
 import ThankYouAwaiting from "@/components/orders/ThankYouAwaiting";
 import OrderThankYouView from "@/components/orders/OrderThankYouView";
+import ThankYouPurchaseTracker from "@/components/orders/ThankYouPurchaseTracker";
+import { buildPurchaseAnalyticsPayload } from "@/lib/analytics/buildPurchaseAnalytics";
 
 export const metadata: Metadata = {
   title: "Thank you | i-Robox",
@@ -77,6 +79,7 @@ export default async function OrderThankYouPage({ params, searchParams }: Props)
         orderBy: { created_at: "asc" },
         select: {
           id: true,
+          product_id: true,
           product_name: true,
           quantity: true,
           unit_price: true,
@@ -169,7 +172,24 @@ export default async function OrderThankYouPage({ params, searchParams }: Props)
     ? `/orders/${order.id}/invoice/download?access=${encodeURIComponent(access)}`
     : `/orders/${order.id}/invoice/download`;
 
+  const purchase = buildPurchaseAnalyticsPayload({
+    transactionId: order.order_number || order.id,
+    value: Number(order.total_amount),
+    currency: "INR",
+    shipping: Number(order.shipping_amount),
+    tax: Number(order.tax_amount),
+    coupon: order.coupons?.code ?? null,
+    lineItems: order.order_items.map((item) => ({
+      productId: item.product_id ?? item.id,
+      productName: item.product_name,
+      unitPrice: Number(item.unit_price),
+      quantity: item.quantity,
+    })),
+  });
+
   return (
+    <>
+    <ThankYouPurchaseTracker purchase={purchase} />
     <OrderThankYouView
       customerFirstName={firstName(address?.full_name)}
       orderReference={formatOrderReference(order)}
@@ -213,5 +233,6 @@ export default async function OrderThankYouPage({ params, searchParams }: Props)
       orderHref={orderHref}
       invoiceHref={invoiceHref}
     />
+    </>
   );
 }

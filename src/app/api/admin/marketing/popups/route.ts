@@ -7,6 +7,7 @@ import { cleanOptionalHtml, cleanOptionalText, cleanText, normalizeCode, readJso
 import { parseOptionalDate } from "@/lib/admin/parseMarketingBody";
 import { runApiRoute } from "@/lib/api/runApiRoute";
 import { revalidatePopups } from "@/lib/cache/revalidate";
+import { isRichTextEmpty } from "@/lib/marketing/richTextEmpty";
 
 const FREQUENCIES = ["ONCE_PER_SESSION", "ONCE_PER_DEVICE", "EVERY_VISIT"] as const;
 const AUDIENCES = ["ALL", "GUESTS_ONLY", "LOGGED_IN_ONLY"] as const;
@@ -48,14 +49,18 @@ export async function POST(req: NextRequest) {
     if (!parsed.ok) return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
     const body = parsed.body;
   
+    // Title and body are optional: a popup with only an image renders as a full image popup.
     const title = cleanText(body.title, 255);
-    const popupBody = cleanOptionalHtml(body.body, 4000);
-    if (!title || !popupBody) return NextResponse.json({ error: "title and body required" }, { status: 400 });
+    const rawPopupBody = cleanOptionalHtml(body.body, 4000);
+    const popupBody = rawPopupBody && !isRichTextEmpty(rawPopupBody) ? rawPopupBody : "";
   
     const frequency = parseFrequency(cleanText(body.frequency ?? "ONCE_PER_SESSION", 40)) ?? "ONCE_PER_SESSION";
     const audience = parseAudience(cleanText(body.audience ?? "ALL", 40)) ?? "ALL";
   
     const image_url = cleanOptionalText(body.image_url, 2000);
+    if (!title && !popupBody && !image_url) {
+      return NextResponse.json({ error: "Add an image, a title or body text" }, { status: 400 });
+    }
     const cta_label = cleanOptionalText(body.cta_label, 120);
     const cta_url = cleanOptionalText(body.cta_url, 2000);
     const delay_ms = body.delay_ms !== undefined ? Number(body.delay_ms) : 0;

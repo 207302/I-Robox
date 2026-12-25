@@ -55,6 +55,9 @@ function ProductItemInner({
   hideMobileCartButton = false,
 }: Props) {
   const displayTitle = item.title;
+  // Same rule as the product page: only a real markdown counts as "on sale".
+  const isOnSale =
+    item.discountedPrice != null && item.discountedPrice > 0 && item.discountedPrice < item.price;
   const hasVariants = (item?.productVariants?.length ?? 0) > 0;
   const defaultVariant = pickDefaultVariant(item?.productVariants ?? []);
   const firstVariantWithImage = item?.productVariants.find((variant) => Boolean(variant.image));
@@ -246,9 +249,9 @@ function ProductItemInner({
           </div>
         ) : (
           <div className="pointer-events-none absolute right-1.5 top-1.5 z-10 flex h-[20px] w-[3.5rem] shrink-0 items-center justify-end sm:right-2 sm:top-2 sm:h-[26px] sm:w-[4.5rem]">
-            {item?.discountedPrice && item?.discountedPrice > 0 ? (
+            {isOnSale ? (
               <span className="pointer-events-auto rounded-full bg-blue px-1.5 py-0.5 text-[10px] font-medium leading-none text-white tabular-nums sm:px-2 sm:py-1 sm:text-xs sm:leading-normal">
-                {calculateDiscountPercentage(item.discountedPrice, item.price)}%
+                {calculateDiscountPercentage(item.discountedPrice!, item.price)}%
                 OFF
               </span>
             ) : (
@@ -391,9 +394,9 @@ function ProductItemInner({
       ) : null}
 
       <span className="flex items-center gap-2 text-base font-medium">
-        {item.discountedPrice ? (
+        {isOnSale ? (
           <>
-            <span className="text-blue font-semibold">{formatPrice(item.discountedPrice)}</span>
+            <span className="text-blue font-semibold">{formatPrice(item.discountedPrice!)}</span>
             <span className="text-sm text-meta-4 line-through">{formatPrice(item.price)}</span>
           </>
         ) : (

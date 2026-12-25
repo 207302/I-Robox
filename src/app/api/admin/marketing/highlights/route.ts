@@ -78,8 +78,8 @@ export async function POST(req: NextRequest) {
     // combination of category/product/brand IDs. The homepage resolves the
     // link in priority order (link_url > product > brand > category).
   
+    // Title is optional: an image-only highlight shows the image without a text overlay.
     const title = cleanText(body.title, 255);
-    if (!title) return NextResponse.json({ error: "title required" }, { status: 400 });
     const subtitle = cleanOptionalText(body.subtitle, 500);
     const image_url = cleanOptionalText(body.image_url, 2000);
     const image_public_id = cleanOptionalText(body.image_public_id, 255);

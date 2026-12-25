@@ -75,7 +75,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
     getFreeShippingExcludedBrandIds(),
     getFreeShippingExcludedCategoryIds(),
   ]);
-  const shippingAlwaysCharged = Boolean(
+  const alwaysFreeShipping = Boolean(product.freeShipping);
+  const shippingAlwaysCharged = !alwaysFreeShipping && Boolean(
     (product.brandId && excludedBrandIds.includes(product.brandId)) ||
       (product.categoryId && excludedCategoryIds.includes(product.categoryId))
   );
@@ -164,6 +165,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             averageRating={averageRating}
             freeShippingThresholdInr={freeShippingThresholdInr}
             shippingAlwaysCharged={shippingAlwaysCharged}
+            alwaysFreeShipping={alwaysFreeShipping}
           />
         </div>
       </section>

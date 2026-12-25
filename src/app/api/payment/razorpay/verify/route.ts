@@ -15,7 +15,6 @@ import { loadRazorpayCheckoutSession } from "@/lib/checkout/razorpayCheckoutSess
 import { getRazorpayClient, verifyRazorpayPaymentSignature } from "@/lib/payments/razorpay";
 import { runPostOrderFulfillment } from "@/lib/orders/runPostOrderFulfillment";
 import { runApiRoute } from "@/lib/api/runApiRoute";
-import { buildPurchaseAnalyticsPayload } from "@/lib/analytics/buildPurchaseAnalytics";
 import {
   fulfillCapturedRazorpayPayment,
   RazorpayFulfillHttpError,
@@ -167,14 +166,6 @@ export async function POST(req: NextRequest) {
           newAccountCreated: ctx.checkoutLinkedAs === "new_customer",
           alreadyProcessed: fulfilled.alreadyProcessed,
           retried: fulfilled.retried,
-          purchase: buildPurchaseAnalyticsPayload({
-            transactionId: fulfilled.orderNumber || fulfilled.orderId,
-            value: ctx.total,
-            currency: "INR",
-            shipping: ctx.shipping,
-            coupon: ctx.coupon?.code ?? null,
-            lineItems: ctx.lineItems,
-          }),
         },
         { status: fulfilled.alreadyProcessed || fulfilled.retried ? 200 : 201 }
       );

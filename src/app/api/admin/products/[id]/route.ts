@@ -52,6 +52,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
         base_price: true,
         discounted_price: true,
         shipping_per_unit: true,
+        free_shipping: true,
         max_order_quantity: true,
         sku: true,
         hsn_code: true,
@@ -283,6 +284,7 @@ export async function PUT(req: NextRequest, ctx: { params: Promise<{ id: string 
       if (typeof sp === "object" && sp && "error" in sp) return NextResponse.json({ error: sp.error }, { status: 400 });
       if (typeof sp === "number") data.shipping_per_unit = sp;
     }
+    if (typeof body.free_shipping === "boolean") data.free_shipping = body.free_shipping;
     if (body.max_order_quantity !== undefined) {
       const mq = parseMaxOrderQuantityIn(body as Record<string, unknown>);
       if (typeof mq === "object" && mq && "error" in mq) return NextResponse.json({ error: mq.error }, { status: 400 });

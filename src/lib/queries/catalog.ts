@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 export const getCategories = cache(async () => {
   try {
     return await prisma.categories.findMany({
+      // Rows go to client components: Prisma Decimals cannot be serialized there.
+      omit: { shipping_per_unit: true, free_shipping: true },
       orderBy: { updated_at: "desc" },
       take: 200,
     });
@@ -54,7 +56,9 @@ export const getAdminProductPickerList = cache(async () => {
   try {
     return await prisma.products.findMany({
       orderBy: { name: "asc" },
-      take: 600,
+      // Was capped at 600, which hid every product after that alphabetically from the
+      // highlight/flash-sale pickers. Keep a generous safety cap only.
+      take: 10000,
       select: { id: true, name: true, slug: true, base_price: true, discounted_price: true },
     });
   } catch {

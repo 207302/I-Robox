@@ -53,6 +53,8 @@ export type ProductDetailViewProps = {
   freeShippingThresholdInr: number | null;
   /** Brand or category is excluded from free shipping, so this item always pays shipping. */
   shippingAlwaysCharged?: boolean;
+  /** Product, brand or category is marked "always free shipping". */
+  alwaysFreeShipping?: boolean;
 };
 
 function ProductRatingStars({ rating }: { rating: number }) {
@@ -90,6 +92,7 @@ export default function ProductDetailView({
   averageRating,
   freeShippingThresholdInr,
   shippingAlwaysCharged = false,
+  alwaysFreeShipping = false,
 }: ProductDetailViewProps) {
   const [openSection, setOpenSection] = useState<AccordionKey | null>(null);
 
@@ -272,7 +275,9 @@ export default function ProductDetailView({
                 <span className="block font-medium text-dark">
                   {shippingAlwaysCharged ? "Shipping charged" : "Free Shipping"}
                 </span>
-                {shippingAlwaysCharged
+                {alwaysFreeShipping
+                  ? "on this item, any order value"
+                  : shippingAlwaysCharged
                   ? "This item is excluded from free shipping"
                   : freeShippingThresholdInr != null
                     ? `on orders above ₹${freeShippingThresholdInr.toLocaleString("en-IN")}`

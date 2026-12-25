@@ -27,7 +27,6 @@ import {
   sanitizeIndianPinInput,
 } from "@/lib/validation/address";
 import { validateEmailAddress } from "@/lib/validation/rules";
-import { trackPurchase, type PurchaseAnalyticsPayload } from "@/lib/analytics/trackPurchase";
 import { invalidateFlashSaleClaimsCache } from "@/hooks/useFlashSaleClaims";
 
 declare global {
@@ -35,12 +34,6 @@ declare global {
     Razorpay?: new (options: Record<string, unknown>) => {
       open: () => void;
     };
-  }
-}
-
-function firePurchaseIfPresent(data: { purchase?: PurchaseAnalyticsPayload | null }) {
-  if (data?.purchase && typeof data.purchase.transaction_id === "string") {
-    trackPurchase(data.purchase);
   }
 }
 
@@ -138,6 +131,7 @@ export default function CheckoutPage() {
             lines: items.map((item) => ({
               quantity: Number(item.quantity || 0),
               shippingPerUnit: Math.max(0, Number(item.shippingPerUnit ?? 0)),
+              freeShipping: Boolean((item as { freeShipping?: boolean }).freeShipping),
               lineSubtotal: Number(item.price || 0) * Number(item.quantity || 0),
               brandId: item.brandId ?? null,
               categoryId: item.categoryId ?? null,
@@ -428,7 +422,6 @@ export default function CheckoutPage() {
                 duration: 6500,
               });
             }
-            firePurchaseIfPresent(verifyData);
             invalidateFlashSaleClaimsCache();
             clearCart();
             const tokenQuery =

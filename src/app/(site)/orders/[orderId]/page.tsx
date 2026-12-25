@@ -147,7 +147,9 @@ export default async function OrderDetailPage({ params, searchParams }: Props) {
     paymentStatus: String(order.payment_status),
     paymentRetryAttempts: order.payment_retry_attempts,
   });
-  const customerEmail = displayEmailForCustomer(order.customers?.email ?? null);
+  const customerEmail = order.customers?.email
+    ? displayEmailForCustomer(order.customers.email)
+    : null;
 
   return (
     <section className="overflow-x-hidden pt-36 pb-16">

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { PRODUCT_SHIPPING_SELECT, resolveProductShipping } from "@/lib/checkout/orderShipping";
 import { requireSuperAdmin } from "@/lib/admin/rbac";
 import { cleanText, hasSuspiciousInput } from "@/lib/validation/input";
 import { runApiRoute } from "@/lib/api/runApiRoute";
@@ -43,7 +44,7 @@ export async function GET(req: NextRequest) {
           sku: true,
           base_price: true,
           discounted_price: true,
-          shipping_per_unit: true,
+          ...PRODUCT_SHIPPING_SELECT,
           brand_id: true,
           category_id: true,
           product_images: adminProductImageSelect,
@@ -70,7 +71,7 @@ export async function GET(req: NextRequest) {
           name: p.name,
           sku: p.sku,
           catalogUnit,
-          shippingPerUnit: Math.max(0, Number(p.shipping_per_unit ?? 0)),
+          ...resolveProductShipping(p),
           brandId: p.brand_id,
           categoryId: p.category_id,
           available: p.inventory[0]?.available_quantity ?? 0,

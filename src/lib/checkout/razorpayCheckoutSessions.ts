@@ -44,6 +44,7 @@ export function parseCheckoutContext(value: unknown): CheckoutContext | null {
       quantity: item.quantity,
       subtotal: item.subtotal,
       shippingPerUnit: item.shippingPerUnit,
+      freeShipping: item.freeShipping === true,
     });
   }
 

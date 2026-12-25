@@ -84,9 +84,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     }
   
     if (body.title !== undefined) {
-      const title = cleanText(body.title, 255);
-      if (!title) return NextResponse.json({ error: "title cannot be empty" }, { status: 400 });
-      data.title = title;
+      data.title = cleanText(body.title, 255);
     }
     if (body.subtitle !== undefined) data.subtitle = cleanOptionalText(body.subtitle, 500) ?? null;
     if (body.image_url !== undefined) data.image_url = cleanOptionalText(body.image_url, 2000) ?? null;

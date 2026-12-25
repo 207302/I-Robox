@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { PRODUCT_SHIPPING_SELECT, resolveProductShipping } from "@/lib/checkout/orderShipping";
 import { resolveMaxOrderQuantity } from "@/lib/cart/maxOrderQuantity";
 import { runApiRoute } from "@/lib/api/runApiRoute";
 import { isUuid, readJsonBody } from "@/lib/validation/input";
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
       select: {
         id: true,
         max_order_quantity: true,
-        shipping_per_unit: true,
+        ...PRODUCT_SHIPPING_SELECT,
         brand_id: true,
         category_id: true,
         inventory: {
@@ -38,6 +39,7 @@ export async function POST(req: NextRequest) {
       {
         maxOrderQuantity: number;
         shippingPerUnit: number;
+        freeShipping?: boolean;
         brandId: string | null;
         categoryId: string | null;
         availableQuantity: number;
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest) {
       const stock = row.inventory[0]?.available_quantity;
       products[row.id] = {
         maxOrderQuantity: resolveMaxOrderQuantity(row.max_order_quantity),
-        shippingPerUnit: Math.max(0, Number(row.shipping_per_unit ?? 0)),
+        ...resolveProductShipping(row),
         brandId: row.brand_id ?? null,
         categoryId: row.category_id ?? null,
         availableQuantity:

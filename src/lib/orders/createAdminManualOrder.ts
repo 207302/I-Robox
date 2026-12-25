@@ -17,7 +17,7 @@ import {
 import { generatePasswordSetupSecret } from "@/lib/auth/passwordSetupToken";
 import { isSyntheticPhoneSignupEmail, syntheticEmailForPhone } from "@/lib/auth/signupIdentifier";
 import { validateCommonEmailProvider } from "@/lib/validateEmai";
-import { orderShippingInrFromLines } from "@/lib/checkout/orderShipping";
+import { orderShippingInrFromLines, PRODUCT_SHIPPING_SELECT, resolveProductShipping } from "@/lib/checkout/orderShipping";
 import {
   getFreeShippingExcludedBrandIds,
   getFreeShippingExcludedCategoryIds,
@@ -93,7 +93,7 @@ export async function createAdminManualOrder(input: CreateAdminManualOrderInput)
       sku: true,
       base_price: true,
       discounted_price: true,
-      shipping_per_unit: true,
+      ...PRODUCT_SHIPPING_SELECT,
       brand_id: true,
       category_id: true,
       inventory: {
@@ -114,6 +114,7 @@ export async function createAdminManualOrder(input: CreateAdminManualOrderInput)
     quantity: number;
     subtotal: number;
     shippingPerUnit: number;
+    freeShipping?: boolean;
     brandId: string | null;
     categoryId: string | null;
     overridden: boolean;
@@ -153,7 +154,7 @@ export async function createAdminManualOrder(input: CreateAdminManualOrderInput)
       unitPrice,
       quantity: item.quantity,
       subtotal: money(unitPrice * item.quantity),
-      shippingPerUnit: Math.max(0, Number(product.shipping_per_unit ?? 0)),
+      ...resolveProductShipping(product),
       brandId: product.brand_id,
       categoryId: product.category_id,
       overridden: unitPrice !== catalogUnit,
@@ -172,6 +173,7 @@ export async function createAdminManualOrder(input: CreateAdminManualOrderInput)
     lines: lines.map((li) => ({
       quantity: li.quantity,
       shippingPerUnit: li.shippingPerUnit,
+      freeShipping: li.freeShipping,
       lineSubtotal: li.subtotal,
       brandId: li.brandId,
       categoryId: li.categoryId,

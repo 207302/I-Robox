@@ -35,6 +35,13 @@ export function trackPurchase(payload: PurchaseAnalyticsPayload): void {
   const value = Number(payload.value);
   if (!payload.transaction_id || !Number.isFinite(value) || value < 0) return;
 
+  const items = payload.items.map((item) => ({
+    item_id: item.item_id,
+    item_name: item.item_name,
+    price: Number(item.price) || 0,
+    quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
+  }));
+
   const ecommerce = {
     transaction_id: payload.transaction_id,
     value,
@@ -42,12 +49,9 @@ export function trackPurchase(payload: PurchaseAnalyticsPayload): void {
     ...(payload.shipping != null ? { shipping: Number(payload.shipping) || 0 } : {}),
     ...(payload.tax != null ? { tax: Number(payload.tax) || 0 } : {}),
     ...(payload.coupon ? { coupon: payload.coupon } : {}),
-    items: payload.items.map((item) => ({
-      item_id: item.item_id,
-      item_name: item.item_name,
-      price: Number(item.price) || 0,
-      quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
-    })),
+    /** Total units in the order (sum of item quantities). */
+    number_of_items: items.reduce((sum, item) => sum + item.quantity, 0),
+    items,
   };
 
   try {

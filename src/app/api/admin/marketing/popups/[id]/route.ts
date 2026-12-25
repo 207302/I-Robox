@@ -8,6 +8,7 @@ import { cleanOptionalHtml, cleanOptionalText, cleanText, isUuid, normalizeCode,
 import { parseOptionalDate } from "@/lib/admin/parseMarketingBody";
 import { runApiRoute } from "@/lib/api/runApiRoute";
 import { revalidatePopups } from "@/lib/cache/revalidate";
+import { isRichTextEmpty } from "@/lib/marketing/richTextEmpty";
 
 const FREQUENCIES = ["ONCE_PER_SESSION", "ONCE_PER_DEVICE", "EVERY_VISIT"] as const;
 type Frequency = (typeof FREQUENCIES)[number];
@@ -66,17 +67,26 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
   
     const data: Record<string, unknown> = {};
   
-    if (body.title !== undefined) {
-      const t = cleanText(body.title, 255);
-      if (!t) return NextResponse.json({ error: "title cannot be empty" }, { status: 400 });
-      data.title = t;
-    }
+    // Title and body are optional (image-only popups are allowed).
+    if (body.title !== undefined) data.title = cleanText(body.title, 255);
     if (body.body !== undefined) {
       const b = cleanOptionalHtml(body.body, 4000);
-      if (!b) return NextResponse.json({ error: "body cannot be empty" }, { status: 400 });
-      data.body = b;
+      data.body = b && !isRichTextEmpty(b) ? b : "";
     }
     if (body.image_url !== undefined) data.image_url = cleanOptionalText(body.image_url, 2000) ?? null;
+    if (data.title !== undefined || data.body !== undefined || data.image_url !== undefined) {
+      const current = await prisma.marketing_popups.findUnique({
+        where: { id },
+        select: { title: true, body: true, image_url: true },
+      });
+      if (!current) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      const nextTitle = (data.title as string | undefined) ?? current.title;
+      const nextBody = (data.body as string | undefined) ?? current.body;
+      const nextImage = data.image_url !== undefined ? (data.image_url as string | null) : current.image_url;
+      if (!nextTitle?.trim() && isRichTextEmpty(nextBody) && !nextImage) {
+        return NextResponse.json({ error: "Add an image, a title or body text" }, { status: 400 });
+      }
+    }
     if (body.cta_label !== undefined) data.cta_label = cleanOptionalText(body.cta_label, 120) ?? null;
     if (body.cta_url !== undefined) data.cta_url = cleanOptionalText(body.cta_url, 2000) ?? null;
     if (body.delay_ms !== undefined) {

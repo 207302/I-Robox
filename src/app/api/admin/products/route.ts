@@ -185,6 +185,7 @@ export async function POST(req: NextRequest) {
             base_price,
             discounted_price,
             shipping_per_unit: shippingParsed,
+            free_shipping: body.free_shipping === true,
             max_order_quantity: maxOrderQtyParsed,
             sku,
             hsn_code,

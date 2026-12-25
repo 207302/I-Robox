@@ -53,6 +53,7 @@ export default function NewProductPage() {
     available_quantity: "0",
     low_stock_threshold: "5",
     shipping_per_unit: "0",
+    free_shipping: false,
     max_order_quantity: "99",
   });
   const [productSubcategories, setProductSubcategories] = useState<Option[]>([]);
@@ -289,9 +290,23 @@ export default function NewProductPage() {
                 className="w-full max-w-xs rounded-lg border border-gray-3 bg-white px-3 py-2 text-sm outline-none focus:border-blue"
               />
               <span className="mt-1 block text-xs text-meta-4">
-                Added to order shipping as quantity × this rate. Use 0 for the default ₹99 below the free-shipping
-                threshold. Above the threshold this rate is waived unless the product’s brand or category is excluded
-                from free shipping.
+                Added to order shipping as quantity × this rate. Use 0 to use the brand’s rate, then the category’s
+                rate (Marketing → Settings), then the default ₹99. Above the free-shipping threshold this rate is
+                waived unless the product’s brand or category is excluded from free shipping.
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={form.free_shipping}
+                onChange={(e) => setForm((f) => ({ ...f, free_shipping: e.target.checked }))}
+              />
+              <span>
+                <span className="block font-medium text-dark">Always free shipping</span>
+                <span className="block text-xs text-meta-4">
+                  This product never pays shipping, at any order value.
+                </span>
               </span>
             </label>
             <label className="block sm:col-span-2">

@@ -76,6 +76,10 @@ model brands {
   name        String     @db.VarChar(120)
   slug        String     @unique @db.VarChar(160)
   description String?
+  /// INR per unit for this brand's products when the product has no own rate (null/0 = not set).
+  shipping_per_unit Decimal? @db.Decimal(10, 2)
+  /// Every product of this brand always ships free.
+  free_shipping Boolean     @default(false)
   created_at  DateTime   @default(now()) @db.Timestamptz(6)
   updated_at  DateTime   @default(now()) @db.Timestamptz(6)
   products    products[]
@@ -135,6 +139,10 @@ model categories {
   slug             String       @unique @db.VarChar(160)
   description      String?
   parent_id        String?      @db.Uuid
+  /// INR per unit for this category's products when neither product nor brand sets a rate (null/0 = not set).
+  shipping_per_unit Decimal?    @db.Decimal(10, 2)
+  /// Every product in this category always ships free.
+  free_shipping    Boolean      @default(false)
   created_at       DateTime     @default(now()) @db.Timestamptz(6)
   updated_at       DateTime     @default(now()) @db.Timestamptz(6)
   categories       categories?  @relation("categoriesTocategories", fields: [parent_id], references: [id], onUpdate: NoAction)
@@ -492,6 +500,8 @@ model products {
   discounted_price       Decimal?                 @db.Decimal(10, 2)
   /// INR added to order shipping per unit sold (qty × rate). If cart sum is 0 and subtotal is below the free-shipping threshold, flat default applies.
   shipping_per_unit      Decimal                  @default(0) @db.Decimal(10, 2)
+  /// Always ships free (overrides rates and the free-shipping threshold).
+  free_shipping          Boolean                  @default(false)
   /// Maximum quantity allowed per order line item for this product.
   max_order_quantity     Int                      @default(99)
   sku                    String?                  @db.VarChar(100)

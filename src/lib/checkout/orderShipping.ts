@@ -6,11 +6,58 @@ export const DEFAULT_FLAT_SHIPPING_PER_UNIT_INR = 99;
 export type OrderShippingLine = {
   productId?: string;
   quantity: number;
+  /** Already-resolved per-unit rate (see {@link resolveProductShipping}); 0 → default flat rate. */
   shippingPerUnit: number;
   lineSubtotal: number;
   brandId?: string | null;
   categoryId?: string | null;
+  /** Product, its brand or its category is marked "always free shipping". */
+  freeShipping?: boolean;
 };
+
+type DecimalLike = { toString(): string } | number | string | null | undefined;
+
+/** Prisma `select` fragment with everything {@link resolveProductShipping} needs. */
+export const PRODUCT_SHIPPING_SELECT = {
+  shipping_per_unit: true,
+  free_shipping: true,
+  brands: { select: { shipping_per_unit: true, free_shipping: true } },
+  categories: { select: { shipping_per_unit: true, free_shipping: true } },
+} as const;
+
+export type ProductShippingSource = {
+  shipping_per_unit?: DecimalLike;
+  free_shipping?: boolean | null;
+  brands?: { shipping_per_unit?: DecimalLike; free_shipping?: boolean | null } | null;
+  categories?: { shipping_per_unit?: DecimalLike; free_shipping?: boolean | null } | null;
+};
+
+function positiveRate(value: DecimalLike): number | null {
+  if (value == null) return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+}
+
+/**
+ * Effective shipping for one product.
+ * - Free when the product, its brand or its category is marked free shipping.
+ * - Rate: product rate (> 0) → brand rate → category rate → 0 (caller falls back to ₹99 default).
+ */
+export function resolveProductShipping(product: ProductShippingSource | null | undefined): {
+  shippingPerUnit: number;
+  freeShipping: boolean;
+} {
+  if (!product) return { shippingPerUnit: 0, freeShipping: false };
+  const freeShipping = Boolean(
+    product.free_shipping || product.brands?.free_shipping || product.categories?.free_shipping
+  );
+  const shippingPerUnit =
+    positiveRate(product.shipping_per_unit) ??
+    positiveRate(product.brands?.shipping_per_unit) ??
+    positiveRate(product.categories?.shipping_per_unit) ??
+    0;
+  return { shippingPerUnit: freeShipping ? 0 : shippingPerUnit, freeShipping };
+}
 
 export type OrderShippingContribution = {
   productId?: string;
@@ -63,6 +110,8 @@ export function orderShippingBreakdownFromLines(args: {
   for (const line of args.lines) {
     if (line.quantity <= 0) continue;
 
+    /** Product/brand/category marked "always free shipping" never pays. */
+    if (line.freeShipping) continue;
     const isExcluded = isExcludedFromFreeShipping(line, excludedBrands, excludedCategories);
     /** At/above threshold, only excluded brands/categories pay shipping; others are free (incl. explicit per-unit rates). */
     if (qualifiesForFreeShipping && !isExcluded) continue;
@@ -90,10 +139,10 @@ export function orderShippingBreakdownFromLines(args: {
 }
 
 export function shippingInrForLine(
-  line: Pick<OrderShippingLine, "quantity" | "shippingPerUnit">,
+  line: Pick<OrderShippingLine, "quantity" | "shippingPerUnit" | "freeShipping">,
   chargeShipping: boolean
 ): number {
-  if (!chargeShipping || line.quantity <= 0) return 0;
+  if (!chargeShipping || line.freeShipping || line.quantity <= 0) return 0;
   const rate = Math.max(0, Number(line.shippingPerUnit ?? 0));
   const unitRate = rate > 0 ? rate : DEFAULT_FLAT_SHIPPING_PER_UNIT_INR;
   return line.quantity * unitRate;
@@ -101,7 +150,7 @@ export function shippingInrForLine(
 
 /** Whether this line pays shipping (used when callers evaluate charge per line). */
 export function shouldChargeShippingForLine(
-  line: Pick<OrderShippingLine, "shippingPerUnit" | "brandId" | "categoryId">,
+  line: Pick<OrderShippingLine, "shippingPerUnit" | "brandId" | "categoryId" | "freeShipping">,
   args: {
     qualifiesForFreeShipping: boolean;
     freeShippingExcludedBrandIds?: string[];
@@ -113,6 +162,7 @@ export function shouldChargeShippingForLine(
     new Set(args.freeShippingExcludedBrandIds ?? []),
     new Set(args.freeShippingExcludedCategoryIds ?? [])
   );
+  if (line.freeShipping) return false;
   if (args.qualifiesForFreeShipping && !isExcluded) return false;
   return true;
 }
